@@ -68,9 +68,15 @@
             </form>
             <p id="ra-account" hidden>Signed in as <strong id="ra-account-user"></strong></p>
             <p id="ra-login-error" role="alert"></p>
-            <label for="game-id">Load by Game ID</label>
-            <input type="text" id="game-id" size="8" maxlength="8" />
-            <button id="load-game-id">Load</button>
+            <p>
+              <label for="game-id">Load by Game ID</label>
+              <input type="text" id="game-id" size="8" maxlength="8" />
+              <button id="load-game-id">Load</button>
+            </p>
+            <p>
+              <label for="game-hash">Add Game Hash for Multiset</label>
+              <input type="text" id="game-hash" size="32" maxlength="32" />
+            </p>
           </div>
           <div class="instructions">
             <ol>

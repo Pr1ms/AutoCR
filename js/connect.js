@@ -60,11 +60,37 @@ export async function logIn(username, password) {
  * @param {number} gameId
  * @returns {Promise<ServerPackJSON>}
  */
-export async function fetchServerPack(login, gameId) {
+export async function fetchServerPackFromId(login, gameId) {
   const [game, notes] = await Promise.all([
     connectRequest({ r: "achievementsets", u: login.user, t: login.token, g: gameId }),
     connectRequest({ r: "codenotes2", g: gameId }),
   ]);
+
+  for (const set of game.Sets ?? []) {
+    set.Achievements = set.Achievements.filter(
+      (/** @type {{ ID: number }} */ achievement) =>
+        achievement.ID !== CLIENT_WARNING_ACHIEVEMENT_ID,
+    );
+  }
+
+  return { game, notes: notes.CodeNotes };
+}
+
+/**
+ * @param {Login} login
+ * @param {number} gameId
+ * @param {string} gameHash
+ * @returns {Promise<ServerPackJSON>}
+ */
+export async function fetchServerPackFromIdAndHash(login, gameId, gameHash) {
+  const game = await connectRequest({
+    r: "achievementsets",
+    u: login.user,
+    t: login.token,
+    g: gameId,
+    m: gameHash,
+  });
+  const notes = await connectRequest({ r: "codenotes2", g: game.GameId });
 
   for (const set of game.Sets ?? []) {
     set.Achievements = set.Achievements.filter(

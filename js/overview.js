@@ -1,5 +1,12 @@
 import { createRoot } from "react-dom/client";
-import { ConnectError, clearSavedLogin, fetchServerPack, getSavedLogin, logIn } from "./connect";
+import {
+  ConnectError,
+  clearSavedLogin,
+  fetchServerPackFromId,
+  fetchServerPackFromIdAndHash,
+  getSavedLogin,
+  logIn,
+} from "./connect";
 import { assess_game } from "./feedback";
 import { initAutoCRSidebarLayout } from "./ui/layout";
 import { clearSelected, route_change } from "./ui/navigation";
@@ -9,6 +16,7 @@ import { game, reset_game } from "./ui/state";
 const sidebar = createRoot(/** @type {HTMLElement} */ (document.getElementById("list-body")));
 const filePicker = /** @type {HTMLInputElement} */ (document.getElementById("file-picker"));
 const gameIdInput = /** @type {HTMLInputElement} */ (document.getElementById("game-id"));
+const gameHashInput = /** @type {HTMLInputElement} */ (document.getElementById("game-hash"));
 const loadingOverlay = /** @type {HTMLElement} */ (document.getElementById("loading-overlay"));
 const loginForm = /** @type {HTMLFormElement} */ (document.getElementById("ra-login"));
 const loginError = /** @type {HTMLElement} */ (document.getElementById("ra-login-error"));
@@ -49,7 +57,8 @@ function reset_loaded(id) {
 });
 
 const submit_gameid = () => {
-  location.hash = "#!/game/" + gameIdInput.value;
+  location.hash =
+    "#!/game/" + gameIdInput.value + (gameHashInput.value ? "/" + gameHashInput.value : "");
 };
 /** @type {HTMLElement} */ (document.getElementById("load-game-id")).addEventListener(
   "click",
@@ -181,7 +190,30 @@ function main(event) {
         // Keep the previous ID until the pack arrives and sets the new one.
         reset_loaded(game.id);
         loadingOverlay.classList.add("shown");
-        fetchServerPack(login, Number(parts[2]))
+
+        if (parts.length === 3) {
+          fetchServerPackFromId(login, Number(parts[2]))
+            .then((data) => {
+              game.addServerPack(data);
+              update();
+            })
+            .catch((error) => {
+              if (error instanceof ConnectError && error.status === 401) {
+                // The token was replaced or revoked. Reloading shows the sign-in form again.
+                clearSavedLogin();
+                location.reload();
+                return;
+              }
+              loginError.textContent = error instanceof Error ? error.message : String(error);
+              console.error("Error fetching data:", error);
+            })
+            .finally(() => {
+              loadingOverlay.classList.remove("shown");
+            });
+          return;
+        }
+
+        fetchServerPackFromIdAndHash(login, Number(parts[2]), parts[3])
           .then((data) => {
             game.addServerPack(data);
             update();

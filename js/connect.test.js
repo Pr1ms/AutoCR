@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { fetchServerPack } from "./connect";
+import { fetchServerPackFromId } from "./connect";
 
 /** @param {object} body */
 function jsonResponse(body, status = 200) {
@@ -26,7 +26,7 @@ describe("fetchServerPack", () => {
       )
       .mockResolvedValueOnce(jsonResponse({ Success: true, CodeNotes: [] }));
 
-    const pack = await fetchServerPack({ user: "Scott", token: "abc" }, 7);
+    const pack = await fetchServerPackFromId({ user: "Scott", token: "abc" }, 7);
 
     const achievements = /** @type {{ ID: number }[]} */ (pack.game.Sets?.[0].Achievements);
     expect(achievements.map((achievement) => achievement.ID)).toEqual([3456]);
