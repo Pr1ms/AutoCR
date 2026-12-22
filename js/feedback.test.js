@@ -486,6 +486,7 @@ describe("Util: assess_game rich presence", () => {
       .filter((issue) => issue.type === Feedback.RP_MACRO_CASE_COLLISION);
     expect(issues).toHaveLength(1);
     const html = renderToStaticMarkup(issues[0].detail);
+
     expect(html).toContain("Macro <code>Foo</code> conflicts with");
     expect(html).toContain("<code>foo</code>");
   });

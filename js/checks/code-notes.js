@@ -49,6 +49,14 @@ export const CodeNoteFeedback = Object.freeze({
     desc: "16- and 32-bit data is often word-aligned.",
     ref: [],
   },
+  NOTE_UNSUPPORTED_SIZE: {
+    type: "codenotes",
+    severity: FeedbackSeverity.FAIL,
+    desc: "Brackets may only contain size information complying with the refactor requirements",
+    ref: [
+      "https://docs.retroachievements.org/guidelines/developers/refactor-requirements#code-notes",
+    ],
+  },
 });
 
 /**
@@ -227,9 +235,73 @@ function* check_notes_enum_size_mismatch(notes) {
   }
 }
 
+const CODE_NOTES_ATOMIC_SIZES = [
+  "Lower4",
+  "Upper4",
+  "8-bit",
+  "16-bit",
+  "24-bit",
+  "32-bit",
+  "8-bit BCD",
+  "16-bit BCD",
+  "24-bit BCD",
+  "32-bit BCD",
+  "16-bit BE",
+  "24-bit BE",
+  "32-bit BE",
+  "16-bit BE BCD",
+  "24-bit BE BCD",
+  "32-bit BE BCD",
+  "Float",
+  "Float BE",
+  "Double32",
+  "Double32 BE",
+  "MBF32",
+  "MBF32 LE",
+];
+
+const CODE_NOTES_REGION_REGEXPS = [
+  "^[1-9][0-9]* bytes$", // flat
+  "^[1-9][0-9]*x[1-9][0-9]* bytes$", // array
+];
+
+/** @param {CodeNoteSet} notes */
+export function* check_notes_refactor_strict_size(notes) {
+  for (const note of notes) {
+    const bracketedElements = [...note.addressNote.matchAll(/\[([^\]]*)\]/g)].map(
+      (match) => match[1],
+    );
+    for (const bracketedElement of bracketedElements) {
+      if (
+        !CODE_NOTES_ATOMIC_SIZES.includes(bracketedElement) &&
+        !CODE_NOTES_REGION_REGEXPS.reduce(
+          (globalTruth, current) => globalTruth || bracketedElement.match(current) != null,
+          false,
+        )
+      ) {
+        yield new Issue(
+          CodeNoteFeedback.NOTE_UNSUPPORTED_SIZE,
+          note,
+          <ul>
+            <li>
+              Code note at{" "}
+              <code className="ref-link" data-ref={note.addr}>
+                {toDisplayHex(note.addr)}
+              </code>
+              : <code>{note.getHeader()}</code>
+            </li>
+          </ul>,
+        );
+      }
+    }
+  }
+}
+
 export const CODE_NOTE_TESTS = [
   check_notes_bad_regions,
   check_notes_missing_size,
   check_notes_enum_hex,
   check_notes_enum_size_mismatch,
 ];
+
+export const CODE_NOTE_REFACTOR_EXTRA_TESTS = [check_notes_refactor_strict_size];

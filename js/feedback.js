@@ -1,7 +1,11 @@
 import { RichPresence } from "./achievements";
 /** @import { Achievement, Leaderboard } from "./achievements" */
 /** @import { Game } from "./game" */
-import { CODE_NOTE_TESTS, CodeNoteFeedback } from "./checks/code-notes";
+import {
+  CODE_NOTE_REFACTOR_EXTRA_TESTS,
+  CODE_NOTE_TESTS,
+  CodeNoteFeedback,
+} from "./checks/code-notes";
 import { FeedbackSeverity } from "./checks/issue";
 /** @import { Issue } from "./checks/issue" */
 import { LEADERBOARD_TESTS, LOGIC_TESTS, LogicFeedback } from "./checks/logic";
@@ -142,10 +146,15 @@ export function assess_leaderboard(lb, game) {
 }
 
 /** @param {Game} game */
-function assess_code_notes(game) {
+function assess_code_notes(game, refactor = false) {
   const res = new Assessment(generate_code_note_stats(game));
 
   res.issues.push(IssueGroup.fromTests("Code Notes", CODE_NOTE_TESTS, game.notes, game));
+  if (refactor) {
+    res.issues.push(
+      IssueGroup.fromTests("Code Notes", CODE_NOTE_REFACTOR_EXTRA_TESTS, game.notes, game),
+    );
+  }
 
   game.notes.feedback = res;
 }
@@ -172,8 +181,8 @@ function assess_set(game) {
 }
 
 /** @param {Game} game */
-export function assess_game(game) {
-  assess_code_notes(game);
+export function assess_game(game, refactor = false) {
+  assess_code_notes(game, refactor);
   for (const ach of game.set.getAchievements()) {
     assess_achievement(ach, game);
   }

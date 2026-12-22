@@ -152,8 +152,10 @@ function load_files(fileList) {
 }
 
 function update() {
+  const refactor = localStorage.getItem("mode") === "refactor";
+
   // reassess everything, because newly loaded code notes can change any asset's feedback
-  assess_game(game);
+  assess_game(game, refactor);
 
   // re-render the sidebar with any newly-loaded assets
   sidebar.render(<SidebarTabs />);
